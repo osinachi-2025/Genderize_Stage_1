@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genderize API Profile Lookup</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f9f6f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .search-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background-color: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: none;
+            border-left: 4px solid #c33;
+        }
+
+        .success {
+            background-color: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: none;
+            border-left: 4px solid #3c3;
+        }
+
+        .results-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results-section.show {
+            display: block;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .data-card {
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 18px;
+            border: 1px solid rgba(102, 126, 234, 0.16);
+            box-shadow: 0 20px 45px rgba(102, 126, 234, 0.08);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .data-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 25px 50px rgba(102, 126, 234, 0.14);
+        }
+
+        .data-card h3 {
+            color: #3c3c79;
+            font-size: 18px;
+            margin-bottom: 22px;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eef2fb;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .data-label {
+            font-weight: 700;
+            color: #4d516a;
+        }
+
+        .data-value {
+            color: #21243d;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .search-section {
+                flex-direction: column;
+            }
+
+            .data-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .data-row {
+                flex-direction: column;
+            }
+
+            .data-value {
+                text-align: left;
+                margin-top: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Profile Lookup</h1>
+        <p class="subtitle">Enter a name to get gender, age, and nationality predictions</p>
+
+        <div class="search-section">
+            <input 
+                type="text" 
+                id="nameInput" 
+                placeholder="Enter a name (e.g., John, Maria, Ahmed)" 
+                autocomplete="off"
+            >
+            <button onclick="searchProfile()">Search</button>
+        </div>
+
+        <div class="error" id="errorMessage"></div>
+        <div class="success" id="successMessage"></div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Loading data...</p>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <h2>Results for: <span id="searchedName"></span></h2>
+
+            <div class="data-grid">
+                <!-- Gender Card -->
+                <div class="data-card">
+                    <h3>👤 Gender Prediction</h3>
+                    <div class="data-row">
+                        <span class="data-label">Gender:</span>
+                        <span class="data-value" id="genderValue">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Probability:</span>
+                        <span class="data-value" id="genderProbValue">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Sample Size:</span>
+                        <span class="data-value" id="genderSampleValue">-</span>
+                    </div>
+                </div>
+
+                <!-- Age Card -->
+                <div class="data-card">
+                    <h3>🎂 Age Prediction</h3>
+                    <div class="data-row">
+                        <span class="data-label">Estimated Age:</span>
+                        <span class="data-value" id="ageValue">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Age Group:</span>
+                        <span class="data-value" id="ageGroupValue">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Sample Size:</span>
+                        <span class="data-value" id="ageSampleValue">-</span>
+                    </div>
+                </div>
+
+                <!-- Nationality Card -->
+                <div class="data-card">
+                    <h3>🌍 Top Nationality</h3>
+                    <div class="data-row">
+                        <span class="data-label">Country ID:</span>
+                        <span class="data-value" id="countryValue">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Probability:</span>
+                        <span class="data-value" id="countryProbValue">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const nameInput = document.getElementById('nameInput');
+
+        // Allow Enter key to trigger search
+        nameInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                searchProfile();
+            }
+        });
+
+        async function searchProfile() {
+            const name = nameInput.value.trim();
+
+            // Clear previous messages
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+
+            if (!name) {
+                showError('Please enter a name');
+                return;
+            }
+
+            // Show loading spinner
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultsSection').classList.remove('show');
+
+            try {
+                // Fetch data from API
+                const response = await fetch(`/api/profile?name=${encodeURIComponent(name)}`);
+                
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.message || 'API error');
+                }
+                
+                const data = await response.json();
+                console.log('API Response:', data);
+                document.getElementById('loading').style.display = 'none';
+                populateResults(data.data || data);
+                showSuccess('Profile data retrieved successfully!');
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                showError(error.message || 'Failed to fetch profile data');
+            }
+        }
+
+        function populateResults(data) {
+            // Update searched name
+            document.getElementById('searchedName').textContent = data.requested_name || 'Unknown';
+
+            // Gender data
+            const gender = data.gender_prediction || {
+                gender: data.gender,
+                gender_probability: data.gender_probability,
+                sample_size: data.sample_size
+            };
+            document.getElementById('genderValue').textContent = gender.gender ? gender.gender.charAt(0).toUpperCase() + gender.gender.slice(1) : 'Unknown';
+            document.getElementById('genderProbValue').textContent = gender.gender_probability ? (gender.gender_probability * 100).toFixed(1) + '%' : 'N/A';
+            document.getElementById('genderSampleValue').textContent = gender.sample_size ? gender.sample_size.toLocaleString() : 'N/A';
+
+            // Age data
+            const age = data.age_prediction || {
+                age: data.age,
+                age_group: data.age_group,
+                sample_size: data.sample_size
+            };
+            document.getElementById('ageValue').textContent = age.age || 'Unknown';
+            document.getElementById('ageGroupValue').textContent = age.age_group || 'Unknown';
+            document.getElementById('ageSampleValue').textContent = age.sample_size ? age.sample_size.toLocaleString() : 'N/A';
+
+            // Nationality data
+            const nationality = data.nationality_prediction || {
+                top_country: data.country_id ? {
+                    country_id: data.country_id,
+                    probability: data.country_probability
+                } : null
+            };
+            const topCountry = nationality.top_country || {};
+            document.getElementById('countryValue').textContent = topCountry.country_id || 'N/A';
+            document.getElementById('countryProbValue').textContent = topCountry.probability ? (topCountry.probability * 100).toFixed(2) + '%' : 'N/A';
+
+            // Show results section
+            document.getElementById('resultsSection').classList.add('show');
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.style.display = 'block';
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = '✅ ' + message;
+            successDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
